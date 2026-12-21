@@ -197,6 +197,7 @@ export function CardEditor({
               <span className="field__label">{translate(locale, 'editor.titleEn')}</span>
               <input
                 type="text"
+                aria-label={translate(locale, 'editor.titleEn')}
                 value={titleEn}
                 maxLength={MAX_TITLE_LENGTH}
                 lang="en-GB"
@@ -218,6 +219,7 @@ export function CardEditor({
               <span className="field__label">{translate(locale, 'editor.titleZh')}</span>
               <input
                 type="text"
+                aria-label={translate(locale, 'editor.titleZh')}
                 value={titleZh}
                 maxLength={MAX_TITLE_LENGTH}
                 lang="zh-Hans"
@@ -245,6 +247,7 @@ export function CardEditor({
               <span className="field__label">{translate(locale, 'editor.instructionEn')}</span>
               <textarea
                 rows={4}
+                aria-label={translate(locale, 'editor.instructionEn')}
                 value={instructionEn}
                 maxLength={MAX_INSTRUCTION_LENGTH}
                 lang="en-GB"
@@ -267,6 +270,7 @@ export function CardEditor({
               <span className="field__label">{translate(locale, 'editor.instructionZh')}</span>
               <textarea
                 rows={4}
+                aria-label={translate(locale, 'editor.instructionZh')}
                 value={instructionZh}
                 maxLength={MAX_INSTRUCTION_LENGTH}
                 lang="zh-Hans"

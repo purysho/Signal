@@ -8,7 +8,7 @@ Signal is a free, open-source classroom instruction and routine board by [Purysh
 - **Source:** https://github.com/purysho/Signal
 - **Licence:** MIT
 
-> **Screenshots:** `npm run build && npm run capture:screenshots && npm run generate:hero` produces real captures in `docs/screenshots/` and `marketing/hero.png`. None were generated in the authoring sandbox (see [HANDOFF.md](HANDOFF.md)), so this README does not embed image files that are not yet committed.
+![Signal hero: the classroom instruction board and its full-screen display](marketing/hero.png)
 
 ## Download the desktop app
 
@@ -46,6 +46,12 @@ Native installers are built by GitHub Actions on Windows, macOS and Linux runner
 - **Interface language** — English or Simplified Chinese, separate from the display language (English / 中文 / both). Signal never auto-translates; missing copy is labelled as a fallback.
 - **Offline** — the web build registers a versioned service worker; the desktop build has no service worker and loads bundled files directly.
 - **Two-tab safety** — only one tab can edit at a time. A second tab opens read-only with an explicit *Take over editing* button; saves use compare-and-set so a newer change is never silently overwritten.
+
+![Card library](docs/screenshots/library.png)
+
+![Classroom display](docs/screenshots/stage.png)
+
+More real captures from the built app: [Display tab](docs/screenshots/display.png) · [Routines](docs/screenshots/routines.png) · [Settings](docs/screenshots/settings.png). Refresh them with `npm run build && npm run capture:screenshots && npm run generate:hero`.
 
 ## Privacy: your data stays on your computer
 
