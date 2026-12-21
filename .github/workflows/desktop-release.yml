@@ -1,0 +1,292 @@
+name: Desktop release
+
+# Release first, buttons second.
+# - workflow_dispatch: builds candidate installers and uploads them as workflow
+#   artifacts only. Nothing is published and no download link goes live.
+# - push of a v* tag: builds the same installers, verifies SHA256SUMS.txt and
+#   publishes the GitHub Release for that tag (refusing to overwrite one).
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify source before packaging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Tag must match package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION}."
+            exit 1
+          fi
+          echo "Tag ${GITHUB_REF_NAME} matches package.json version ${VERSION}."
+
+      - name: Install dependencies from the lockfile
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build desktop bundle
+        run: npm run build:desktop
+
+      - name: Confirm the desktop build has no service worker
+        run: test ! -f dist/sw.js
+
+  package:
+    name: Package ${{ matrix.name }}
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64 installer
+            os: windows-latest
+            artifact: signal-windows-x64
+            build: npm run desktop:dist -- --win nsis --x64
+            files: |
+              release/Signal-Windows-x64-Setup.exe
+          - name: macOS arm64 disk image
+            os: macos-15
+            artifact: signal-macos-arm64
+            build: npm run desktop:dist -- --mac dmg --arm64
+            files: |
+              release/Signal-macOS-arm64.dmg
+          - name: macOS Intel disk image
+            os: macos-15-intel
+            artifact: signal-macos-x64
+            build: npm run desktop:dist -- --mac dmg --x64
+            files: |
+              release/Signal-macOS-x64.dmg
+          - name: Linux x64 AppImage and deb
+            os: ubuntu-latest
+            artifact: signal-linux-x64
+            build: npm run desktop:dist -- --linux AppImage deb --x64
+            files: |
+              release/Signal-Linux-x64.AppImage
+              release/Signal-Linux-x64.deb
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies from the lockfile
+        run: npm ci
+
+      - name: Build desktop bundle
+        run: npm run build:desktop
+
+      - name: Smoke-test the Electron shell (Linux, virtual display)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          xvfb-run -a npm run smoke
+
+      - name: Smoke-test the Electron shell (Windows and macOS)
+        if: runner.os != 'Linux'
+        run: npm run smoke
+
+      - name: Build installers
+        run: ${{ matrix.build }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Confirm expected artifacts exist
+        shell: bash
+        run: |
+          missing=0
+          while IFS= read -r file; do
+            if [ -z "$file" ]; then continue; fi
+            if [ ! -f "$file" ]; then
+              echo "Missing expected artifact: $file"
+              missing=1
+            else
+              echo "Found $file"
+            fi
+          done <<'EOF'
+          ${{ matrix.files }}
+          EOF
+          if [ "$missing" -ne 0 ]; then exit 1; fi
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.files }}
+          retention-days: 14
+          if-no-files-found: error
+
+  collect:
+    name: Checksums, candidate artifact and tag-gated Release
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Download every installer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: signal-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Require the five installers and no substitutes
+        shell: bash
+        run: |
+          cd release-assets
+          ls -la
+          for file in \
+            Signal-Windows-x64-Setup.exe \
+            Signal-macOS-arm64.dmg \
+            Signal-macOS-x64.dmg \
+            Signal-Linux-x64.AppImage \
+            Signal-Linux-x64.deb
+          do
+            if [ ! -f "$file" ]; then
+              echo "Missing expected installer: $file"
+              exit 1
+            fi
+          done
+
+      - name: Generate and verify SHA256SUMS.txt
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum \
+            Signal-Windows-x64-Setup.exe \
+            Signal-macOS-arm64.dmg \
+            Signal-macOS-x64.dmg \
+            Signal-Linux-x64.AppImage \
+            Signal-Linux-x64.deb > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Upload candidate bundle (never publishes)
+        uses: actions/upload-artifact@v4
+        with:
+          name: signal-desktop-candidate-${{ github.run_number }}
+          path: release-assets/*
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Refuse to overwrite an existing Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Release ${GITHUB_REF_NAME} already exists. Delete it deliberately or bump the version; this workflow will not overwrite it."
+            exit 1
+          fi
+          echo "No existing Release for ${GITHUB_REF_NAME}; safe to publish."
+
+      - name: Write Release notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          cat > release-notes.md <<'EOF'
+          Signal is a free, open-source classroom instruction and routine board. Everything a teacher types or uploads is stored only on that teacher's device — there are no accounts, no analytics and no server-side storage.
+
+          ## Installers (unsigned)
+
+          | Platform | File |
+          | --- | --- |
+          | Windows x64 | Signal-Windows-x64-Setup.exe |
+          | macOS Apple silicon | Signal-macOS-arm64.dmg |
+          | macOS Intel | Signal-macOS-x64.dmg |
+          | Linux x64 | Signal-Linux-x64.AppImage |
+          | Linux x64 (Debian/Ubuntu) | Signal-Linux-x64.deb |
+          | Checksums | SHA256SUMS.txt |
+
+          **First launch:** Windows SmartScreen → More info → Run anyway. macOS Gatekeeper → right-click the app → Open. AppImage → `chmod +x Signal-Linux-x64.AppImage` before running. These builds are not code-signed or notarised; verify the download against SHA256SUMS.txt.
+
+          **Web app:** https://purysho.github.io/Signal/ — works offline after first load and keeps data in this browser's local storage only.
+
+          **Checksums:** download SHA256SUMS.txt into the same folder as the installers and run `sha256sum -c SHA256SUMS.txt` (Linux/macOS) or `certutil -hashfile <file> SHA256` (Windows).
+          EOF
+          cat release-notes.md
+
+      - name: Publish Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            release-assets/Signal-Windows-x64-Setup.exe \
+            release-assets/Signal-macOS-arm64.dmg \
+            release-assets/Signal-macOS-x64.dmg \
+            release-assets/Signal-Linux-x64.AppImage \
+            release-assets/Signal-Linux-x64.deb \
+            release-assets/SHA256SUMS.txt \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Signal ${GITHUB_REF_NAME}" \
+            --notes-file release-notes.md \
+            --verify-tag
+
+      - name: Post-publish check (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "${GITHUB_REF_NAME}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets[].name'
+          for asset in \
+            Signal-Windows-x64-Setup.exe \
+            Signal-macOS-arm64.dmg \
+            Signal-macOS-x64.dmg \
+            Signal-Linux-x64.AppImage \
+            Signal-Linux-x64.deb \
+            SHA256SUMS.txt
+          do
+            url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/${asset}"
+            code="$(curl -sIL -o /dev/null -w '%{http_code}' "${url}")"
+            echo "${asset}: ${code}"
+            if [ "${code}" != "200" ]; then
+              echo "Expected 200 for ${asset} after publish; got ${code}."
+              exit 1
+            fi
+          done

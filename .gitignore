@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+test-results/
+playwright-report/
+coverage/
+*.log
+*.zip
+.DS_Store
+Thumbs.db
+wrangler.jsonc
+freecode.jsonc
+.env
+.env.*
+!.env.example

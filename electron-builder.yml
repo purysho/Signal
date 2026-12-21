@@ -1,0 +1,77 @@
+appId: com.purysho.signal
+productName: Signal
+copyright: Copyright © 2026 Oliver Mclennan / Purysho
+directories:
+  output: release
+  buildResources: public/icons
+files:
+  - dist/**
+  - electron/main.cjs
+  - package.json
+asar: true
+compression: normal
+publish: null
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: public/icons/icon-512.png
+  artifactName: Signal-Windows-x64-Setup.${ext}
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Signal
+  uninstallDisplayName: Signal
+  deleteAppDataOnUninstall: false
+
+mac:
+  category: public.app-category.education
+  icon: public/icons/icon-512.png
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  artifactName: Signal-macOS-${arch}.${ext}
+
+dmg:
+  title: Signal ${version}
+  writeUpdateInfo: false
+
+linux:
+  category: Education
+  icon: public/icons/icon-512.png
+  executableName: signal
+  synopsis: Classroom instruction and routine board
+  description: Clear visual instructions, volume expectations and reusable routines for classrooms. Works offline and stores everything on this device.
+  desktop:
+    entry:
+      Name: Signal
+      Comment: Classroom instruction and routine board
+      Categories: Education;Teaching;
+      StartupWMClass: Signal
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  artifactName: Signal-Linux-x64.${ext}
+
+appImage:
+  artifactName: Signal-Linux-x64.AppImage
+
+deb:
+  artifactName: Signal-Linux-x64.deb
+  packageName: signal
+  maintainer: Oliver Mclennan / Purysho
