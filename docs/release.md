@@ -14,6 +14,8 @@ The five installers and the checksum file have exactly these names everywhere �
 | Linux x64 | `ubuntu-latest` | `npm run desktop:dist -- --linux AppImage deb --x64` | `Signal-Linux-x64.AppImage`, `Signal-Linux-x64.deb` |
 | Checksums | `ubuntu-latest` (collect job) | `sha256sum … > SHA256SUMS.txt` | `SHA256SUMS.txt` |
 
+The README front page shows a Scatter-style row of six shields.io download badges (five installers plus checksums) above the hero, each linking to the same `releases/latest/download/<artifact>` URLs as the table and the in-app panel. Badges are plain static images with text labels only (no brand logos); they return 404 by design until the Release exists, exactly like the links they wrap. The download table further down remains the text fallback.
+
 All installers are **unsigned**: `mac.identity: null`, `CSC_IDENTITY_AUTO_DISCOVERY=false`, no signing certificates or secrets are stored in the repository. Windows shows SmartScreen (*More info → Run anyway*); macOS requires right-click → Open; the AppImage needs `chmod +x`.
 
 ## Workflows

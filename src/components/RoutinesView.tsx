@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   MAX_ROUTINE_CARDS,
   MAX_ROUTINE_TITLE_LENGTH,
@@ -28,6 +28,10 @@ interface RoutinesViewProps {
   onExportRoutine: (routineId: string) => void;
   onPrintRoutine: (routineId: string) => void;
   onLoadDemo: () => void;
+  /** Opens the card editor for a teacher-made card; null targets the "first card" of a new routine. */
+  onCreateCustomCard: (routineId: string | null) => void;
+  /** Set after a card is created from the new-routine panel, so the first-card select picks it up. */
+  suggestedFirstCardId?: string | null;
   exportProgress: { routineId: string; current: number; total: number } | null;
   isWriter: boolean;
 }
@@ -54,6 +58,7 @@ interface RoutineDetailProps {
   onShowCard: (cardId: string) => void;
   onExportRoutine: (routineId: string) => void;
   onPrintRoutine: (routineId: string) => void;
+  onCreateCustomCard: (routineId: string) => void;
   exportProgress: { routineId: string; current: number; total: number } | null;
   isWriter: boolean;
 }
@@ -71,6 +76,7 @@ function RoutineDetail({
   onShowCard,
   onExportRoutine,
   onPrintRoutine,
+  onCreateCustomCard,
   exportProgress,
   isWriter,
 }: RoutineDetailProps) {
@@ -289,7 +295,16 @@ function RoutineDetail({
         <button type="submit" className="button button--ink" disabled={!isWriter || atLimit || availableCards.length === 0}>
           {t('routines.addStep')}
         </button>
+        <button
+          type="button"
+          className="button button--soft"
+          onClick={() => onCreateCustomCard(routine.id)}
+          disabled={!isWriter || atLimit}
+        >
+          {t('routines.newCardForStep')}
+        </button>
       </form>
+      <p className="field__hint">{t('routines.newCardHint')}</p>
       <div aria-live="polite" className="routine-message">
         {stepMessage && <p className="field__warning">{stepMessage}</p>}
         {exporting && <p className="field__hint">{t('routines.exporting', { current: exporting.current, total: exporting.total })}</p>}
@@ -314,6 +329,8 @@ export function RoutinesView({
   onExportRoutine,
   onPrintRoutine,
   onLoadDemo,
+  onCreateCustomCard,
+  suggestedFirstCardId,
   exportProgress,
   isWriter,
 }: RoutinesViewProps) {
@@ -322,6 +339,13 @@ export function RoutinesView({
   const [firstCardId, setFirstCardId] = useState(state.cards[0]?.id ?? '');
   const selectedRoutine = state.routines.find((routine) => routine.id === selectedRoutineId) ?? null;
   const atRoutineLimit = state.routines.length >= MAX_ROUTINES;
+
+  // A card created from the "new routine" panel becomes the selected first card.
+  useEffect(() => {
+    if (suggestedFirstCardId && state.cards.some((card) => card.id === suggestedFirstCardId)) {
+      setFirstCardId(suggestedFirstCardId);
+    }
+  }, [suggestedFirstCardId, state.cards]);
 
   const handleCreate = (event: FormEvent) => {
     event.preventDefault();
@@ -371,6 +395,15 @@ export function RoutinesView({
               <button type="submit" className="button button--primary" disabled={!isWriter || atRoutineLimit || !newTitle.trim()}>
                 {t('routines.create')}
               </button>
+              <button
+                type="button"
+                className="button button--soft button--small"
+                onClick={() => onCreateCustomCard(null)}
+                disabled={!isWriter || atRoutineLimit}
+              >
+                {t('routines.newCardForFirst')}
+              </button>
+              <p className="field__hint">{t('routines.newCardForFirstHint')}</p>
               {atRoutineLimit && <p className="field__warning">{t('routines.limitReached')}</p>}
             </form>
           </section>
@@ -441,6 +474,7 @@ export function RoutinesView({
               onShowCard={onShowCard}
               onExportRoutine={onExportRoutine}
               onPrintRoutine={onPrintRoutine}
+              onCreateCustomCard={onCreateCustomCard}
               exportProgress={exportProgress}
               isWriter={isWriter}
             />

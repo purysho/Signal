@@ -19,6 +19,7 @@ src/lib/        storage (IndexedDB), assets, transfer (backup/import), layout, e
 src/hooks/      useWriterLock (single-writer tab lock), useProjector (popup + BroadcastChannel)
 src/components/ LibraryView, CardEditor, RoutinesView, StageTab, StageView, StageOverlay,
                 SettingsView, DownloadsPanel, ImportDialog, ConfirmDialog, HelpDialog, PrintSheet, Toast
+                (CardEditor is opened from the library and from Routines via routineIntent)
 src/locales/    English and Simplified Chinese dictionaries (translate())
 src/App.tsx     wiring: persistence, dispatch, shortcuts, exports, dialogs, toasts
 src/display.tsx projector entry — imports only StageView, validator and locales
@@ -62,6 +63,10 @@ The URL hash is only a random channel name; teacher content and IDs never appear
 ### Export and print
 
 `src/lib/layout.ts` is pure text measurement and wrapping (CJK-aware tokenisation) shared by the canvas exporter. `preflightFrame` in `exportPng.ts` measures title and instruction text with the same font stack and layout as the renderer before any export; if text would not fit the 1920×1080 frame, export is blocked with the specific message. `renderFrameToCanvas` draws panel, icon or image, volume badge, title, instruction and wordmark to a 1920×1080 canvas; `exportRoutinePngs` walks a routine sequentially and reports progress. `PrintSheet` renders one A4 landscape page per frame for the browser’s print dialog (Save as PDF).
+
+### Creating a card from Routines
+
+`RoutinesView` never creates cards itself. **Create / upload card** (inside a routine’s add-step area) and **Create / upload a card** (in the new-routine panel) call `onCreateCustomCard(routineId | null)` in `App.tsx`, which opens the same `CardEditor` with a `routineIntent`. When a brand-new card is saved, `handleCardSave` appends it to that routine with `ADD_CARD_TO_ROUTINE` (if the routine exists, is under 30 cards and does not already contain it) and shows the “Card saved and added to the routine.” toast; for `routineId: null` it records the card id as `suggestedFirstCardId`, which the new-routine panel uses to select it as the first card. Editing an existing card never changes routine membership. If the add would be refused by the reducer, the card is still saved to the library and the normal “Card saved.” toast is shown.
 
 ### Assets (`src/lib/assets.ts`, `src/components/CardEditor.tsx`)
 

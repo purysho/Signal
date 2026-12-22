@@ -12,6 +12,8 @@ First public release. Desktop installers are produced by GitHub Actions from the
 - Custom cards with English and Chinese title and instruction, icon picker, optional custom image (PNG/JPEG/WebP up to 5 MB, stored locally as a Blob) and shortcut assignment (1–4).
 - Search, volume filter and favourites in the library.
 - Routines of up to 30 unique cards, with creation, rename, reordering, Present mode and Previous/Next navigation.
+- **Create / upload card** inside Routines: teachers can write their own card and upload an image without leaving a routine; saving appends it as the next step, or selects it as the first card when started from the new-routine panel.
+- Download buttons (badges) for all five installers and checksums at the top of the README, alongside the download table.
 - Loadable classroom example: two routines and shortcut assignments 1–4.
 - Classroom display with a frozen snapshot; live card edits require an explicit **Apply changes**.
 - Full-screen stage overlay with keyboard shortcuts (`1`–`4`, `B`, `X`, arrows, `F`, `?`, `Escape`), typing-aware suppression, and a paused restore after reload.
@@ -23,6 +25,7 @@ First public release. Desktop installers are produced by GitHub Actions from the
 - Versioned service worker for the web build; offline reload after first load.
 - Electron desktop shell (sandboxed renderer, context isolation, no Node integration, navigation guard, external links in the default browser) and an unsigned `--smoke` launch check.
 - `electron-builder` targets: Windows x64 NSIS installer, macOS arm64 and x64 DMG, Linux x64 AppImage and `.deb`, plus `SHA256SUMS.txt`.
+- Explicit accessible names on the card editor’s bilingual title and instruction fields, so assistive tech and tests can target them exactly.
 - GitHub Actions workflows for CI, GitHub Pages, and a release-first desktop pipeline (manual dispatch = candidate artifacts only; `v*` tag = published Release).
 - Documentation, shipping playbook log, marketing drafts and screenshot/hero capture scripts.
 

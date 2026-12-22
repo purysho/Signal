@@ -8,6 +8,15 @@ Signal is a free, open-source classroom instruction and routine board by [Purysh
 - **Source:** https://github.com/purysho/Signal
 - **Licence:** MIT
 
+<p align="center">
+  <a href="https://github.com/purysho/Signal/releases/latest/download/Signal-Windows-x64-Setup.exe"><img src="https://img.shields.io/badge/Windows_x64-Download-1c8a84?style=for-the-badge&labelColor=173047" alt="Download Signal for Windows x64" /></a>
+  <a href="https://github.com/purysho/Signal/releases/latest/download/Signal-macOS-arm64.dmg"><img src="https://img.shields.io/badge/macOS_arm64-Download-1c8a84?style=for-the-badge&labelColor=173047" alt="Download Signal for macOS Apple silicon" /></a>
+  <a href="https://github.com/purysho/Signal/releases/latest/download/Signal-macOS-x64.dmg"><img src="https://img.shields.io/badge/macOS_x64-Download-1c8a84?style=for-the-badge&labelColor=173047" alt="Download Signal for macOS Intel" /></a>
+  <a href="https://github.com/purysho/Signal/releases/latest/download/Signal-Linux-x64.AppImage"><img src="https://img.shields.io/badge/Linux_AppImage-Download-1c8a84?style=for-the-badge&labelColor=173047" alt="Download Signal AppImage for Linux x64" /></a>
+  <a href="https://github.com/purysho/Signal/releases/latest/download/Signal-Linux-x64.deb"><img src="https://img.shields.io/badge/Linux_.deb-Download-1c8a84?style=for-the-badge&labelColor=173047" alt="Download Signal .deb for Debian and Ubuntu" /></a>
+  <a href="https://github.com/purysho/Signal/releases/latest/download/SHA256SUMS.txt"><img src="https://img.shields.io/badge/SHA256SUMS-Verify-f2b23e?style=for-the-badge&labelColor=173047" alt="Download SHA256SUMS.txt" /></a>
+</p>
+
 ![Signal hero: the classroom instruction board and its full-screen display](marketing/hero.png)
 
 ## Download the desktop app
@@ -36,7 +45,7 @@ Native installers are built by GitHub Actions on Windows, macOS and Linux runner
 
 - **12 built-in instruction cards** — Listen, Read, Speak, Write, Pair work, Group work, Quiet, Stop, Think, Hands up, Tidy up, Line up — each with English and Chinese copy and a volume expectation.
 - **Card library** — search, filter by volume, mark favourites, and create, edit, duplicate or delete your own cards with an icon or a custom image.
-- **Routines** — ordered sequences of up to 30 cards (Think · Pair · Share and Tidy up and line up ship as the loadable example), presented with Next/Previous navigation.
+- **Routines** — ordered sequences of up to 30 cards (Think · Pair · Share and Tidy up and line up ship as the loadable example), presented with Next/Previous navigation. Inside Routines, **Create / upload card** opens the card editor so a teacher can write their own title and instructions and upload an image; saving puts the new card straight into the routine as its next step (or as the first card of a new routine).
 - **Classroom display** — one shared stage view for preview, full-screen overlay, projector window, PNG export and print. It is deliberately frozen: editing a card never changes what is on screen until you press **Apply changes**.
 - **Projector window** — opens `display.html` in a separate read-only window. Only validated public frames travel over a random-token `BroadcastChannel`; the URL never contains teacher content, and the window never touches storage.
 - **Export** — 1920×1080 PNG of the current card with a measured text-fit check, whole-routine PNG export, and an A4 landscape print/PDF sheet.

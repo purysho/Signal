@@ -131,7 +131,12 @@ export default function App() {
   const [assetRecords, setAssetRecords] = useState<AssetRecord[]>([]);
   const [assetDataUrls, setAssetDataUrls] = useState<ReadonlyMap<string, string>>(new Map());
   const [selectedRoutineId, setSelectedRoutineId] = useState<string | null>(null);
-  const [editor, setEditor] = useState<{ cardId: string | null } | null>(null);
+  const [editor, setEditor] = useState<{
+    cardId: string | null;
+    /** When opened from Routines: add the new card to this routine, or use it as the first card when null. */
+    routineIntent?: { routineId: string | null } | null;
+  } | null>(null);
+  const [suggestedFirstCardId, setSuggestedFirstCardId] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [importState, setImportState] = useState<ImportState | null>(null);
@@ -436,6 +441,11 @@ export default function App() {
 
   const handleEditCard = useCallback((cardId: string | null) => setEditor({ cardId }), []);
 
+  // Opens the card editor for a teacher-made card started from Routines.
+  const handleCreateCustomCard = useCallback((routineId: string | null) => {
+    setEditor({ cardId: null, routineIntent: { routineId } });
+  }, []);
+
   const handleCardSave = useCallback(
     (payload: CardSavePayload) => {
       const current = stateRef.current;
@@ -477,6 +487,22 @@ export default function App() {
       } else if (existingShortcutKey) {
         next = signalReducer(next, { type: 'ASSIGN_SHORTCUT', key: existingShortcutKey, cardId: null });
       }
+      // A brand-new card created from Routines is wired into the routine straight away.
+      const intent = !exists ? editor?.routineIntent ?? null : null;
+      let addedToRoutine = false;
+      if (intent) {
+        if (intent.routineId) {
+          if (next.routines.some((routine) => routine.id === intent.routineId && !routine.cardIds.includes(card.id))) {
+            const withStep = signalReducer(next, { type: 'ADD_CARD_TO_ROUTINE', routineId: intent.routineId, cardId: card.id });
+            if (withStep !== next) {
+              next = withStep;
+              addedToRoutine = true;
+            }
+          }
+        } else {
+          setSuggestedFirstCardId(card.id);
+        }
+      }
       setEditor(null);
       if (pendingAsset) {
         const newRecords = [...assetRecordsRef.current.filter((asset) => asset.id !== pendingAsset.id), pendingAsset];
@@ -484,9 +510,9 @@ export default function App() {
         setAssetRecords(newRecords);
       }
       commitStateWithAsset(next, pendingAsset);
-      showToast(t('toast.cardSaved'), 'success');
+      showToast(t(addedToRoutine ? 'toast.cardSavedToRoutine' : 'toast.cardSaved'), 'success');
     },
-    [commitStateWithAsset, showToast, t],
+    [commitStateWithAsset, editor, showToast, t],
   );
 
   const handleRequestDeleteCard = useCallback((cardId: string) => setConfirm({ kind: 'deleteCard', cardId }), []);
@@ -1200,6 +1226,8 @@ export default function App() {
               onExportRoutine={(routineId) => void handleExportRoutine(routineId)}
               onPrintRoutine={handlePrintRoutine}
               onLoadDemo={() => setConfirm({ kind: 'loadDemo' })}
+              onCreateCustomCard={handleCreateCustomCard}
+              suggestedFirstCardId={suggestedFirstCardId}
               exportProgress={exportProgress}
               isWriter={isWriter}
             />

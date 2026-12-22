@@ -44,7 +44,8 @@ Storage tests use `fake-indexeddb`; image records use Node’s `Blob` because js
 | 5 | Two tabs | Second tab opens read-only with the banner and disabled New card; Take over enables the second tab and flips the first to read-only. |
 | 6 | Import + language | Locale toggle switches to Chinese and back; importing `{ this is not json` shows the `malformed_json` error dialog, and cancelling leaves the library at 12 cards. |
 | 7 | Offline | Service worker controls the page, its cache is populated, then with `context.setOffline(true)` a reload still renders the library and the Display tab; network is restored in `finally`. |
-| 8 | Phone layout | At 390×844 there is no horizontal document overflow in the library or the full-screen overlay, and a card can be shown and exited. |
+| 8 | Routines: own card | From a routine’s *Create / upload card* button, the editor opens; saving a new card (“Exit ticket”) shows the “Card saved and added to the routine.” toast and appends it to that routine’s steps. *Create / upload a card* in the new-routine panel saves “Warm-up” and selects it as the first card. After reload the routine still contains the new step and the library has 14 cards. |
+| 9 | Phone layout | At 390×844 there is no horizontal document overflow in the library or the full-screen overlay, and a card can be shown and exited. |
 
 Selectors follow the Playbook: role/name locators with `exact: true` wherever a short name is a prefix of another label, and stable `data-testid` values for stage, overlay, projector, banners, fit status and release status.
 

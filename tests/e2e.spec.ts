@@ -292,6 +292,50 @@ test('offline: the generated service worker serves the app shell with the networ
   }
 });
 
+test('routines: a teacher can create or upload their own card inside a routine and it becomes a step', async ({ page }) => {
+  await openFresh(page);
+  await nav(page, 'Routines').click();
+  await page.getByRole('button', { name: 'Load the example' }).click();
+  const confirm = page.getByRole('dialog');
+  await confirm.getByRole('button', { name: 'Load example', exact: true }).click();
+  await expect(confirm).toHaveCount(0);
+
+  await page.locator('.routine-list__select').filter({ hasText: 'Think · Pair · Share' }).click();
+  const detail = page.locator('.routine-detail');
+  await expect(detail).toContainText('Routine steps');
+
+  // Create a custom card from inside the routine: it is saved and appended as the next step.
+  await detail.getByRole('button', { name: 'Create / upload card', exact: true }).click();
+  const editor = page.getByRole('dialog');
+  await expect(editor).toContainText('Create a card');
+  await editor.getByLabel('Title (English)', { exact: true }).fill('Exit ticket');
+  await editor.getByLabel('Instruction (English)', { exact: true }).fill('Write one thing you learned today.');
+  await editor.getByRole('button', { name: 'Save card' }).click();
+  await expect(editor).toHaveCount(0);
+  await expect(page.getByText('Card saved and added to the routine.')).toBeVisible();
+  await expect(detail.locator('.routine-steps')).toContainText('Exit ticket');
+  await expect(detail.locator('.routine-steps')).toContainText('Write one thing you learned today.');
+
+  // Create a custom card from the new-routine panel: it becomes the selected first card.
+  await page.locator('.new-routine-form').getByRole('button', { name: 'Create / upload a card', exact: true }).click();
+  const editor2 = page.getByRole('dialog');
+  await editor2.getByLabel('Title (English)', { exact: true }).fill('Warm-up');
+  await editor2.getByLabel('Instruction (English)', { exact: true }).fill('Write one question you still have.');
+  await editor2.getByRole('button', { name: 'Save card' }).click();
+  await expect(editor2).toHaveCount(0);
+  await expect(page.locator('.new-routine-form select option:checked')).toContainText('Warm-up');
+
+  // Both custom cards persist locally after reload and can be presented as routine steps.
+  await page.reload();
+  await expect(page.locator('#library-heading')).toBeVisible();
+  await nav(page, 'Routines').click();
+  await page.locator('.routine-list__select').filter({ hasText: 'Think · Pair · Share' }).click();
+  await expect(page.locator('.routine-detail .routine-steps')).toContainText('Exit ticket');
+  await nav(page, 'Cards').click();
+  await expect(page.locator('.card-tile')).toHaveCount(14);
+  await expect(page.locator('.card-tile').filter({ hasText: 'Warm-up' })).toHaveCount(1);
+});
+
 test.describe('phone layout', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
